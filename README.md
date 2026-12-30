@@ -593,4 +593,4 @@ Open a section to see every item.
 
 ## License
 
-No license file is included. Add one before sharing this code.
+[MIT](./LICENSE)
