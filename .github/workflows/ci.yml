@@ -1,0 +1,30 @@
+name: ci
+on:
+  push:
+  pull_request:
+  schedule: [{cron: "0 3 * * 1"}]  # weekly dependency audit
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: {POSTGRES_PASSWORD: test, POSTGRES_DB: test}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env: {MYSQL_ROOT_PASSWORD: test, MYSQL_DATABASE: test}
+        ports: ["3306:3306"]
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1 -ptest" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen --all-extras
+      - run: uv run ruff check .
+      - run: uv run pytest -q --cov=app
+      - run: uv run pytest -q --cov=app
+        env: {TEST_DATABASE_URL: "postgresql+psycopg://postgres:test@127.0.0.1/test"}
+      - run: uv run pytest -q --cov=app
+        env: {TEST_DATABASE_URL: "mysql+pymysql://root:test@127.0.0.1/test"}
+      - run: uv export --frozen --no-dev --all-extras --no-emit-project | uvx pip-audit -r /dev/stdin

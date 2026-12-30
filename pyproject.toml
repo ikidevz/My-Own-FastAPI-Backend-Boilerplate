@@ -1,0 +1,26 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "FastAPI backend boilerplate"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic", "argon2-cffi", "arq", "fastapi", "httpx", "redis", "pydantic[email]",
+    "pydantic-settings", "pyjwt", "sqlalchemy", "uvicorn[standard]",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]"]
+mysql = ["pymysql[rsa]"]
+s3 = ["boto3"]
+gcs = ["google-cloud-storage"]
+azure = ["azure-storage-blob", "azure-identity"]
+
+[dependency-groups]
+dev = ["fakeredis", "moto[s3]", "pytest-cov", "pytest", "ruff"]
+
+[tool.pytest.ini_options]
+pythonpath = "."
+
+[tool.ruff]
+line-length = 110

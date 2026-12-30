@@ -1,0 +1,15 @@
+# Prometheus alerting rules. Scrape /metrics with bearer METRICS_TOKEN as job "api".
+groups:
+  - name: api
+    rules:
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 2m
+      - alert: HighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.05
+        for: 5m
+      - alert: SlowRequests
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_seconds_bucket[5m]))) > 1
+        for: 10m
+      - alert: DeadLetters
+        expr: max(deliveries_dead) > 0

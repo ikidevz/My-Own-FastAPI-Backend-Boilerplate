@@ -1,0 +1,31 @@
+x-app: &app
+  build: .
+  env_file: .env  # every setting; the lines below override it inside containers
+  environment:
+    DATABASE_URL: sqlite:////data/app.db
+    REDIS_URL: redis://redis:6379/0
+    UPLOAD_DIR: /data/uploads
+  volumes: [data:/data]
+  logging:
+    driver: json-file
+    options: {max-size: "${LOG_MAX_SIZE:-10m}", max-file: "${LOG_MAX_FILES:-5}"}
+services:
+  redis:
+    image: redis:7-alpine
+  migrate:
+    <<: *app
+    command: alembic upgrade head
+  web:
+    <<: *app
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_started}
+  worker:
+    <<: *app
+    command: arq app.worker.WorkerSettings
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_started}
+volumes:
+  data:
